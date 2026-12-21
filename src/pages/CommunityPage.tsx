@@ -764,12 +764,12 @@ export function CommunityPage() {
   // the community but not joined it. They stay (nothing closes them) until the
   // join, when the message pops up once as a toast instead, and come back after
   // leaving. Members and the creator do not see them. The message names the
-  // person it welcomes, so visitors who are not signed in see only "Welcome".
+  // person it welcomes; visitors who are not signed in get it without a name.
   const welcomeShown =
     Boolean(communalId) &&
     (signedIn ? membershipReady && !joinedHere && !createdHere : !authLoading);
   useEffect(() => {
-    if (!membershipReady || joinedHere || createdHere || !communalId) return;
+    if (!welcomeShown || !communalId) return;
     let cancelled = false;
     void getCommunalWelcome(communalId).then((result) => {
       if (!cancelled) setWelcomeMessage((result.data?.welcome_message || "").trim());
@@ -777,7 +777,7 @@ export function CommunityPage() {
     return () => {
       cancelled = true;
     };
-  }, [membershipReady, joinedHere, createdHere, communalId, meId]);
+  }, [welcomeShown, communalId, meId]);
   const heroLead = communalId
     ? signedIn
       ? "Creator, members, and neighbourhoods for this community."
