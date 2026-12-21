@@ -66,10 +66,16 @@ export async function previewCommunalId(referenceId: string) {
   });
 }
 
-export async function listCommunalIdsPublic() {
+/**
+ * Communal IDs for visitors who are not signed in. By default only IDs with a
+ * zone under them (sign-up needs one); `includeEmpty` lists every registered
+ * ID, as the signed-in list does.
+ */
+export async function listCommunalIdsPublic(options: { includeEmpty?: boolean } = {}) {
   return request<CommunalIdRow[]>({
     method: "GET",
     path: "/zones/communal-ids/public",
+    params: options.includeEmpty ? { include_empty: true } : undefined,
     auth: false,
   });
 }
