@@ -342,6 +342,10 @@ export function CommunityPage() {
   const communalId = pickedCommunalId;
 
   const signedIn = Boolean(token);
+  // Sign-up joins a community only when it has a zone; for one with none yet, a
+  // visitor creates the account first and then presses Join here.
+  const joinsAtSignUp =
+    (communalOptions.find((row) => row.reference_id === communalId)?.zone_count ?? 0) > 0;
 
   useEffect(() => {
     if (authLoading || token) return;
@@ -350,7 +354,8 @@ export function CommunityPage() {
     async function loadPublicCatalog() {
       setCatalogLoading(true);
       setError("");
-      const communalRes = await listCommunalIdsPublic();
+      // Every community, as a signed-in account sees them, also those with no zone yet.
+      const communalRes = await listCommunalIdsPublic({ includeEmpty: true });
       if (cancelled) return;
       if (communalRes.error) setError(communalRes.error);
       const rows = communalRes.data ?? [];
@@ -848,12 +853,22 @@ export function CommunityPage() {
               )
             ) : null}
             {!signedIn && communalId ? (
-              <Link
-                className="btn btn--outline"
-                to={`/register?communal=${encodeURIComponent(communalId)}`}
-              >
-                Create free account & Join Community
-              </Link>
+              joinsAtSignUp ? (
+                <Link
+                  className="btn btn--outline"
+                  to={`/register?communal=${encodeURIComponent(communalId)}`}
+                >
+                  Create free account & Join Community
+                </Link>
+              ) : (
+                <Link
+                  className="btn btn--outline"
+                  to="/register"
+                  title="This community has no neighbourhoods yet. Create your account, then join it here."
+                >
+                  Create free account
+                </Link>
+              )
             ) : null}
           </div>
         }
