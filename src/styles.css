@@ -4878,8 +4878,8 @@ p {
   gap: 8px;
   font: 500 14px/1.4 var(--font-body);
 }
-/* "Welcome" heading at the top of the community page, always shown, with the
-   welcome message under it after a join */
+/* "Welcome" heading at the top of the community page, with the community's
+   welcome message under it, until the account joins the community */
 .community-welcome-block {
   display: grid;
   gap: 12px;
@@ -4906,19 +4906,6 @@ p {
 .community-welcome p {
   margin: 0;
   flex: 1 1 auto;
-}
-.community-welcome__close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin: -6px -6px -6px 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
 }
 .community-page__status.is-error {
   color: #b42318;
