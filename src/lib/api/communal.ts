@@ -144,7 +144,7 @@ export type CommunalWelcome = {
   welcome_message?: string | null;
 };
 
-/** The welcome message of a community the signed-in account joined (null when it has not). */
+/** The welcome message the signed-in account gets from a community, also before joining it (null for an unknown one). A visitor who is not signed in gets it without a name. */
 export async function getCommunalWelcome(referenceId: string) {
   const id = referenceId.trim().toUpperCase();
   return request<CommunalWelcome>({
