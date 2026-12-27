@@ -140,6 +140,30 @@ function communityPrimaryZones(community: JoinedCommunity): number {
   return community.counts_as_zones ?? 1;
 }
 
+/** Nobody has drawn this community yet: nothing goes on the map, but 1 primary zone is kept for it. */
+function hasNoNeighbourhoods(community: JoinedCommunity): boolean {
+  return community.zone_count <= 0;
+}
+
+/** Part of a limit line: the zones kept for joined communities with no neighbourhoods yet. */
+function keptFor(count: number): string {
+  return count > 0
+    ? ` · ${count} kept for ${countLabel(count, "joined community", "joined communities")} with no neighbourhoods yet`
+    : "";
+}
+
+/** What one joined community adds, for its row in the Zones list. */
+function communitySummary(community: JoinedCommunity): string {
+  if (hasNoNeighbourhoods(community)) return "No neighbourhoods yet, so there is nothing to show on the map";
+  const primary = communityPrimaryZones(community);
+  const counts = community.is_primary_slot
+    ? "Your primary community"
+    : primary > 0
+      ? `Counts as ${countLabel(primary, "primary zone", "primary zones")}`
+      : "Already on your Zones list";
+  return `${neighbourhoodCount(community.zone_count)} · ${counts}`;
+}
+
 function communityParts(community: JoinedCommunity): MapZoneShape[] {
   return community.zones
     .map((zone) => zoneToMapShape(zone))
@@ -428,7 +452,10 @@ export function ZonesWorkspace() {
       primary > 0
         ? ` and the ${countLabel(primary, "primary zone", "primary zones")} it counts as ${primary === 1 ? "is" : "are"} freed`
         : "";
-    if (!window.confirm(`Leave ${id}? Its neighbourhoods leave your Zones map${freed}.`)) return;
+    const question = hasNoNeighbourhoods(community)
+      ? `Leave ${id}? The primary zone kept for it is freed.`
+      : `Leave ${id}? Its neighbourhoods leave your Zones map${freed}.`;
+    if (!window.confirm(question)) return;
     setLeavingCommunity(id);
     const result = await leaveCommunalId(id);
     setLeavingCommunity(null);
@@ -463,8 +490,14 @@ export function ZonesWorkspace() {
   // Only primary zones carry a Communal ID, so each zone a community adds is 1 primary zone.
   const primaryUsed = capabilities?.primary_slots_used ?? capabilities?.admin_primary_count ?? null;
   const maxPrimary = capabilities?.max_primary ?? null;
-  const communityPrimary = communities.reduce((sum, row) => sum + communityPrimaryZones(row), 0);
-  const fromCommunities = `${communityPrimary} from ${countLabel(communities.length, "joined community", "joined communities")}`;
+  // A community with no neighbourhoods yet adds no zone, so it is not said to: 1 is only kept for it.
+  const emptyCommunities = communities.filter(hasNoNeighbourhoods);
+  const drawnCommunities = communities.filter((row) => !hasNoNeighbourhoods(row));
+  const keptZones = emptyCommunities.filter((row) => row.counts_toward_limit).length;
+  const addedZones = Math.max(0, joinedZones - keptZones);
+  const addedFrom = Math.max(0, joinedCommunities - keptZones);
+  const communityPrimary = drawnCommunities.reduce((sum, row) => sum + communityPrimaryZones(row), 0);
+  const fromCommunities = `${communityPrimary} from ${countLabel(drawnCommunities.length, "joined community", "joined communities")}`;
   const overTotal =
     zoneSlotsUsed != null && capabilities?.max_total != null && zoneSlotsUsed > capabilities.max_total;
   const overPrimary = primaryUsed != null && maxPrimary != null && primaryUsed > maxPrimary;
@@ -1497,20 +1530,22 @@ export function ZonesWorkspace() {
               <KeyRound size={15} strokeWidth={2.3} />
               Universal access key
             </button>
-            <span className="community-panel__count">{zones.length + communities.length}</span>
+            <span className="community-panel__count">{zones.length + drawnCommunities.length}</span>
           </div>
           {zoneSlotsUsed != null && capabilities?.max_total != null ? (
             <p className="dash-hint zones-studio__limit">
               Zone limit: {zoneSlotsUsed} of {capabilities.max_total} used
-              {joinedZones > 0
-                ? ` · includes ${countLabel(joinedZones, "zone", "zones")} from ${countLabel(joinedCommunities, "joined community", "joined communities")}`
+              {addedZones > 0
+                ? ` · includes ${countLabel(addedZones, "zone", "zones")} from ${countLabel(addedFrom, "joined community", "joined communities")}`
                 : ""}
+              {keptFor(keptZones)}
             </p>
           ) : null}
           {primaryUsed != null && maxPrimary != null ? (
             <p className="dash-hint zones-studio__limit">
               Primary zones: {primaryUsed} of {maxPrimary} used
               {communityPrimary > 0 ? ` · includes ${fromCommunities}, 1 for each zone they add` : ""}
+              {keptFor(emptyCommunities.length)}
             </p>
           ) : null}
           {overLimitSteps.length > 0 ? (
@@ -1537,14 +1572,7 @@ export function ZonesWorkspace() {
                     }}
                   >
                     <span className="community-list__name">{community.communal_id}</span>
-                    <span className="community-list__meta">
-                      {neighbourhoodCount(community.zone_count)} ·{" "}
-                      {community.is_primary_slot
-                        ? "Your primary community"
-                        : communityPrimaryZones(community) > 0
-                          ? `Counts as ${countLabel(communityPrimaryZones(community), "primary zone", "primary zones")}`
-                          : "Already on your Zones list"}
-                    </span>
+                    <span className="community-list__meta">{communitySummary(community)}</span>
                   </button>
                   <span className="zones-studio__row-actions">
                     <button
